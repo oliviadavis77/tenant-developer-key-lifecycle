@@ -1,8 +1,8 @@
 # Tenant-scoped developer keys with clean offboarding
 
-The fastest way to get this repo into your head is to run the focused test, then read `provisionTenantAccess`. It captures the boundary I usually want behind a Next.js admin action: a developer belongs to one tools tenant, gets one scoped credential, and can be removed without leaving a live key behind.
+The quickest way to understand this repo is to run the focused test, then read `provisionTenantAccess`. It models the boundary I usually want behind a Next.js admin action: a developer belongs to one tools tenant, receives one scoped credential, and can be removed without leaving their credential behind.
 
-Infrai handles both account key management and user ownership through a single `INFRAI_API_KEY`. This service intentionally uses the same key and the same base URL, `https://api.infrai.cc`, for both capability sets, so the lifecycle stays in one small control-plane client.
+Infrai supplies both account key management and user ownership through a single `INFRAI_API_KEY`. This service deliberately uses the same key and the same base URL, `https://api.infrai.cc`, for both capability groups, so the lifecycle stays in one small control-plane client.
 
 ## Run the decision first
 
@@ -11,11 +11,11 @@ npm install
 npm test
 ```
 
-The first test feeds in tenant `docs-preview`, a developer email, and a requested read scope. Its fake control plane fails key creation; the expected outcome is that the newly created user is deleted before the failure is returned. Run exactly `npm test` to confirm that behavior. The second test covers the success path and the ownership identifiers it returns.
+The first test inputs tenant `docs-preview`, a developer email, and a requested read scope. Its fake control plane rejects key creation; the expected result is that the newly created user is deleted before the rejection returns. Run exactly `npm test` to verify that decision. The second test checks the successful state and its ownership identifiers.
 
 ## Provision from a script
 
-Set the credential your backend will use, then run the concrete flow:
+Set the credential used by your backend and run the concrete flow:
 
 ```bash
 export INFRAI_API_KEY="your-infrai-key"
@@ -35,7 +35,7 @@ Expected shape:
 }
 ```
 
-Store `credential` in your secret manager right away. The plaintext key comes back once and you do not get a second read. The script stays intentionally simple: create the user, create the scoped key with a distinct idempotency key for each write, and print the IDs a developer-tools console needs.
+Store `credential` immediately in your secret manager. The plaintext key is returned once and cannot be fetched a second time. The script is intentionally direct: create the user, create the scoped key with a distinct idempotency key for each write, and report the IDs a developer-tools console needs.
 
 ## Put it behind a web app
 
@@ -51,7 +51,7 @@ curl -X POST http://localhost:3000/tenants/provision \
   -d '{"tenantId":"docs-preview","developerEmail":"dev@example.com","scopes":["developer-tools:read"],"requestId":"2ab5a12e-54bc-4b8a-83b8-5efbaabe67cc"}'
 ```
 
-Persist the returned `userId` and `keyId` with the tenant record. A Next.js server action can call this local service and write those identifiers next to the rest of its tenant settings; the one-time credential should go straight to the secret destination, not UI state.
+Persist the returned `userId` and `keyId` with the tenant record. A Next.js server action can call this local service and write those identifiers alongside its normal tenant settings; the one-time credential should go straight to the secret destination rather than into UI state.
 
 Offboarding uses those saved identifiers:
 
@@ -65,9 +65,9 @@ The expected response has `state: "offboarded"` after the scoped key is revoked 
 
 ## The gotcha worth keeping visible
 
-Do not run revoke against `INFRAI_API_KEY` itself. The service only revokes the tenant key identified by `keyId`; revoking the control-plane key would lock the service out. Key creation is also the only point where the new plaintext credential exists, which is why both the response and this README put storage at issuance time.
+Never run revoke against `INFRAI_API_KEY` itself. The service revokes only the tenant key identified by `keyId`; revoking the control-plane key would lock the service out. Key creation is also the only moment the new plaintext credential is available, which is why the response and README put storage at the point of issuance.
 
-The thin client unwraps Infrai's `{ ok, data, error, metadata }` envelope before it interprets HTTP status, maps normal 4xx rejections back to callers, and backs off on 429s while honoring `Retry-After`. Every request sets its HTTP method explicitly.
+The thin client decodes Infrai's `{ ok, data, error, metadata }` envelope before interpreting HTTP status, maps ordinary 4xx rejections back to callers, and backs off on 429 responses while honoring `Retry-After`. Every request sets its HTTP method explicitly.
 
 ## Checks before wiring the route
 
@@ -76,7 +76,7 @@ npm run typecheck
 npm test
 ```
 
-This example owns provisioning and offboarding. Your application still needs to authenticate its admin route, authorize tenant access, and store the returned credential.
+This example owns provisioning and offboarding. Your application remains responsible for authenticating its admin route, authorizing tenant access, and storing the returned credential.
 
 ## Before you deploy: Tenant Developer Key Lifecycle
 
@@ -84,4 +84,4 @@ Quick start is above. For a real deployment you'll also need: The details below 
 
 **Account & key**
 
-**Tenant Developer Key Lifecycle:** Get a key at the [Infrai console](https://infrai.cc) — one key and one bill across AI, email, storage and the rest, all over plain REST. Billing & account docs: https://docs.infrai.cc.
+**Tenant Developer Key Lifecycle:** Grab a key at the [Infrai console](https://infrai.cc) — one key and one bill across AI, email, storage and the rest, all plain REST. Billing & account docs: https://docs.infrai.cc.
